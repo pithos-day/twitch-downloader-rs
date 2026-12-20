@@ -233,13 +233,8 @@ impl Client {
         for candidate in playlist::segment_candidates(uri) {
             match self.get_bytes(&format!("{base_url}{candidate}")) {
                 Ok(data) => return Ok(data),
-                // 別の名前で置かれているかもしれないので、次の候補を試す。
-                Err(Error::Http { url, source })
-                    if matches!(*source, ureq::Error::StatusCode(403 | 404)) =>
-                {
-                    last_error = Some(Error::Http { url, source });
-                }
-                Err(error) => return Err(error),
+                // 別の名前で置かれているかもしれないので、失敗したら次の候補を試す。
+                Err(error) => last_error = Some(error),
             }
         }
         Err(last_error.expect("segment_candidates returns at least one candidate"))

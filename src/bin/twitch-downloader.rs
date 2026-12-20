@@ -125,10 +125,20 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .collect();
             let directory = args.output.join("emotes");
             fs::create_dir_all(&directory)?;
+            let mut failed = 0;
             for (index, id) in ids.iter().enumerate() {
-                let emote = client.emote(id)?;
-                fs::write(directory.join(emote.file_name()), &emote.data)?;
+                // 削除されたエモートなどで 1 つ取れなくても、残りは続ける。
+                match client.emote(id) {
+                    Ok(emote) => fs::write(directory.join(emote.file_name()), &emote.data)?,
+                    Err(error) => {
+                        failed += 1;
+                        eprintln!("\rエモート {id} を取得できませんでした: {error}");
+                    }
+                }
                 eprint!("\rエモート: {}/{}", index + 1, ids.len());
+            }
+            if failed > 0 {
+                eprintln!("\nエモート {failed} 個を取得できませんでした");
             }
             eprintln!();
         }
